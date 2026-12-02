@@ -1,7 +1,7 @@
 import {
   makeLowercased,
   getGuessAnalysis,
-} from "../components/PreviousGuesses";
+} from "../game/scoring";
 
 describe("# makeLowercased", () => {
   test("test makeLowercased returns lowercased versions of letters", () => {
@@ -13,10 +13,10 @@ describe("# makeLowercased", () => {
 
 describe("# getGuessAnalysis", () => {
   const expectedAnalysisPerfect = [
-    { value: "a", class: "inputIndexMatch" },
-    { value: "b", class: "inputIndexMatch" },
-    { value: "c", class: "inputIndexMatch" },
-    { value: "d", class: "inputIndexMatch" },
+    { value: "a", status: "good" },
+    { value: "b", status: "good" },
+    { value: "c", status: "good" },
+    { value: "d", status: "good" },
   ];
 
   test("test perfect match", () => {
@@ -53,10 +53,10 @@ describe("# getGuessAnalysis", () => {
     const guessAnalysis = getGuessAnalysis(guess, word);
 
     const expectedAnalysisNoMatches = [
-      { value: "a", class: "inputIndexNone" },
-      { value: "b", class: "inputIndexNone" },
-      { value: "c", class: "inputIndexNone" },
-      { value: "d", class: "inputIndexNone" },
+      { value: "a", status: "miss" },
+      { value: "b", status: "miss" },
+      { value: "c", status: "miss" },
+      { value: "d", status: "miss" },
     ];
 
     expect(guessAnalysis).toEqual(expectedAnalysisNoMatches);
@@ -69,10 +69,10 @@ describe("# getGuessAnalysis", () => {
     const guessAnalysis = getGuessAnalysis(guess, word);
 
     const expectedAnalysis = [
-      { value: "a", class: "inputIndexMatch" },
-      { value: "b", class: "inputIndexNone" },
-      { value: "c", class: "inputIndexNone" },
-      { value: "d", class: "inputIndexNone" },
+      { value: "a", status: "good" },
+      { value: "b", status: "miss" },
+      { value: "c", status: "miss" },
+      { value: "d", status: "miss" },
     ];
 
     expect(guessAnalysis).toEqual(expectedAnalysis);
@@ -85,10 +85,10 @@ describe("# getGuessAnalysis", () => {
     const guessAnalysis = getGuessAnalysis(guess, word);
 
     const expectedAnalysis = [
-      { value: "a", class: "inputIndexInWord" },
-      { value: "a", class: "inputIndexNone" },
-      { value: "b", class: "inputIndexNone" },
-      { value: "c", class: "inputIndexNone" },
+      { value: "a", status: "near" },
+      { value: "a", status: "miss" },
+      { value: "b", status: "miss" },
+      { value: "c", status: "miss" },
     ];
 
     expect(guessAnalysis).toEqual(expectedAnalysis);
@@ -101,10 +101,10 @@ describe("# getGuessAnalysis", () => {
     const guessAnalysis = getGuessAnalysis(guess, word);
 
     const expectedAnalysis = [
-      { value: "a", class: "inputIndexInWord" },
-      { value: "a", class: "inputIndexInWord" },
-      { value: "b", class: "inputIndexNone" },
-      { value: "c", class: "inputIndexNone" },
+      { value: "a", status: "near" },
+      { value: "a", status: "near" },
+      { value: "b", status: "miss" },
+      { value: "c", status: "miss" },
     ];
 
     expect(guessAnalysis).toEqual(expectedAnalysis);
@@ -117,10 +117,10 @@ describe("# getGuessAnalysis", () => {
     const guessAnalysis = getGuessAnalysis(guess, word);
 
     const expectedAnalysis = [
-      { value: "a", class: "inputIndexMatch" },
-      { value: "a", class: "inputIndexInWord" },
-      { value: "b", class: "inputIndexNone" },
-      { value: "c", class: "inputIndexNone" },
+      { value: "a", status: "good" },
+      { value: "a", status: "near" },
+      { value: "b", status: "miss" },
+      { value: "c", status: "miss" },
     ];
 
     expect(guessAnalysis).toEqual(expectedAnalysis);
@@ -133,11 +133,11 @@ describe("# getGuessAnalysis", () => {
     const guessAnalysis = getGuessAnalysis(guess, word);
 
     const expectedAnalysis = [
-      { value: "a", class: "inputIndexMatch" },
-      { value: "a", class: "inputIndexInWord" },
-      { value: "a", class: "inputIndexInWord" },
-      { value: "b", class: "inputIndexNone" },
-      { value: "c", class: "inputIndexNone" },
+      { value: "a", status: "good" },
+      { value: "a", status: "near" },
+      { value: "a", status: "near" },
+      { value: "b", status: "miss" },
+      { value: "c", status: "miss" },
     ];
 
     expect(guessAnalysis).toEqual(expectedAnalysis);
@@ -150,10 +150,10 @@ describe("# getGuessAnalysis", () => {
     const guessAnalysis = getGuessAnalysis(guess, word);
 
     const expectedAnalysis = [
-      { value: "a", class: "inputIndexInWord" },
-      { value: "b", class: "inputIndexInWord" },
-      { value: "c", class: "inputIndexInWord" },
-      { value: "d", class: "inputIndexInWord" },
+      { value: "a", status: "near" },
+      { value: "b", status: "near" },
+      { value: "c", status: "near" },
+      { value: "d", status: "near" },
     ];
 
     expect(guessAnalysis).toEqual(expectedAnalysis);

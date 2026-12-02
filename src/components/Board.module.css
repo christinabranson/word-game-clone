@@ -1,0 +1,52 @@
+.board {
+  width: 100%;
+  margin: 0 auto;
+  padding: 0 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.row {
+  display: grid;
+  /* Leave room for the sticky keyboard when scrolling the row into view. */
+  scroll-margin-bottom: 260px;
+}
+
+.tile {
+  aspect-ratio: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid var(--line);
+  border-radius: var(--radius-tile);
+  font-weight: 700;
+  text-transform: uppercase;
+  transition: background-color 0.3s, border-color 0.3s;
+}
+
+.large { font-size: 30px; }
+.medium { font-size: 20px; }
+.small { font-size: 16px; }
+
+.filled {
+  border-color: var(--ink);
+}
+
+.good {
+  background: var(--good);
+  border-color: var(--good);
+  color: var(--on-good);
+}
+
+.near {
+  background: var(--near);
+  border-color: var(--near);
+  color: var(--on-near);
+}
+
+.miss {
+  background: var(--miss);
+  border-color: var(--miss);
+  color: var(--on-miss);
+}

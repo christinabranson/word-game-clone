@@ -1,14 +1,11 @@
 import Game from "./components/Game";
-import GameProvider from "./components/gameContext/context";
-import "./App.css";
+import { GameProvider } from "./game/GameContext";
 
 function App() {
   return (
-    <div className="main-container">
-      <GameProvider>
-        <Game />
-      </GameProvider>
-    </div>
+    <GameProvider>
+      <Game />
+    </GameProvider>
   );
 }
 

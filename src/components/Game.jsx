@@ -1,131 +1,162 @@
-import React, { useState, useEffect } from "react";
-import {
-  useGameDispatch,
-  useGameState,
-  resumeSessionOrNewGame,
-  startNewGame,
-  GAME_ACTIONS,
-} from "./gameContext";
-import NewGuess from "./NewGuess";
-import PreviousGuesses from "./PreviousGuesses";
-import DebugMode from "./DebugMode";
-import Instructions from "./Instructions";
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import { DEFAULT_NUM_LETTERS } from "../config";
+import { isOver } from "../game/reducer";
+import { useGame } from "../game/GameContext";
+import { getKeyStatuses } from "../game/scoring";
+import { useTheme } from "../hooks/useTheme";
+import Actions from "./Actions";
+import Board from "./Board";
 import Header from "./Header";
-import Footer from "./Footer";
+import HelpModal from "./HelpModal";
+import Keyboard from "./Keyboard";
+import LengthPicker from "./LengthPicker";
+import ResultModal from "./ResultModal";
+import StatsModal from "./StatsModal";
+import Toast from "./Toast";
+import styles from "./Game.module.css";
+
+const MESSAGES = { short: "Not enough letters", invalid: "Not a valid word" };
+const RESULT_DELAY_MS = 700;
 
 const Game = () => {
-  const gameState = useGameState();
-  const gameDispatch = useGameDispatch();
-  const isInputEnabled = !gameState.shouldRevealWord && !gameState.isGameWon;
+  const { state, stats, loadError, startNewGame, typeLetter, backspace, submitGuess, giveUp } =
+    useGame();
+  const { theme, toggleTheme } = useTheme();
+  const [message, setMessage] = useState("");
+  const [modal, setModal] = useState(null); // null | "help" | "stats" | "result"
+  const messageTimer = useRef(null);
+  const previousStatus = useRef(state.status);
 
-  useEffect(() => {
-    if (!gameState.word) {
-      resumeSessionOrNewGame(gameDispatch);
-    }
+  const isPlaying = state.status === "playing";
+  const over = isOver(state);
+
+  const flash = useCallback((text) => {
+    setMessage(text);
+    clearTimeout(messageTimer.current);
+    messageTimer.current = setTimeout(() => setMessage(""), 1500);
   }, []);
 
-  const handleStartNewGameClick = () => {
-    startNewGame(gameDispatch, gameState.numLetters);
+  const handleKey = useCallback(
+    async (key) => {
+      if (modal) return;
+      if (key === "back") return backspace();
+      if (key === "enter") {
+        const outcome = await submitGuess();
+        if (MESSAGES[outcome]) flash(MESSAGES[outcome]);
+        return;
+      }
+      typeLetter(key);
+    },
+    [modal, backspace, submitGuess, typeLetter, flash]
+  );
+
+  // Physical keyboard.
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if (e.metaKey || e.ctrlKey || e.altKey || modal) return;
+      // Don't hijack Enter/Space on focused header or action buttons.
+      if (e.target.tagName === "BUTTON" && !e.target.dataset.key) return;
+      let key = null;
+      if (e.key === "Enter") key = "enter";
+      else if (e.key === "Backspace") key = "back";
+      else if (/^[a-z]$/i.test(e.key)) key = e.key.toLowerCase();
+      if (!key) return;
+      e.preventDefault();
+      handleKey(key);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [modal, handleKey]);
+
+  // Open the result modal shortly after a game ends in this session
+  // (not when restoring an already-finished game).
+  useEffect(() => {
+    const wasPlaying = previousStatus.current === "playing";
+    previousStatus.current = state.status;
+    if (!(wasPlaying && over)) return undefined;
+    const timer = setTimeout(() => setModal("result"), RESULT_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [state.status, over]);
+
+  useEffect(() => () => clearTimeout(messageTimer.current), []);
+
+  const handleNewGame = (numLetters = state.numLetters) => {
+    setModal(null);
+    setMessage("");
+    startNewGame(numLetters);
   };
 
-  const handleRevealWord = () => {
-    if (isInputEnabled) {
-      gameDispatch({ type: GAME_ACTIONS.GIVE_UP });
-    }
+  const handleChangeLength = (numLetters) => {
+    if (numLetters !== state.numLetters) handleNewGame(numLetters);
   };
 
-  const renderRevealWord = () => {
-    if (gameState.shouldRevealWord) {
-      return (
-        <div className="ui red message" role="alert">
-          You have failed. Your word was <strong>{gameState.word}</strong>
-          <div className="ui hidden divider"></div>
-          <button
-            onClick={handleStartNewGameClick}
-            type="button"
-            className="ui button secondary"
-          >
-            New game
-          </button>
-        </div>
-      );
-    }
-    return null;
-  };
-
-  const renderGameWonBanner = () => {
-    if (gameState.isGameWon) {
-      return (
-        <div className="ui green message" role="alert">
-          <h2 class="ui header">You won!</h2>
-          <p>No need to wait, try playing another game!</p>
-          <p>Too easy?<br/> Use the dropdown in the header to increase the number of letters.</p>
-          <button
-            onClick={handleStartNewGameClick}
-            type="button"
-            className="ui button secondary"
-          >
-            New game
-          </button>
-        </div>
-      );
-    }
-    return null;
-  };
+  const subtitle = `${state.numLetters} letters · ${state.guesses.length} ${
+    state.guesses.length === 1 ? "guess" : "guesses"
+  }`;
+  const ready = state.word && state.status !== "loading";
 
   return (
-    <>
-      <Header />
-      <div className="ui main container">
-        <div className="ui stackable grid">
-          <div className="ui ten wide column">
-            <div className="ui center aligned container">
-              <div className="ui hidden divider"></div>
-              {renderGameWonBanner()}
-              {renderRevealWord()}
-              <PreviousGuesses />
-              {isInputEnabled && (
-                <>
-                  <NewGuess />
-                </>
-              )}
-            </div>
+    <div className={styles.app}>
+      <Header
+        subtitle={subtitle}
+        theme={theme}
+        onHelp={() => setModal("help")}
+        onStats={() => setModal("stats")}
+        onToggleTheme={toggleTheme}
+      />
+      <main className={styles.main}>
+        <LengthPicker value={state.numLetters} onChange={handleChangeLength} />
+        <Actions
+          isOver={over}
+          onNewGame={() => handleNewGame()}
+          onGiveUp={giveUp}
+          onShowResult={() => setModal("result")}
+        />
+        {loadError ? (
+          <div className={styles.error} role="alert">
+            Couldn’t load the word list.{" "}
+            <button type="button" className="btn-secondary" onClick={() => handleNewGame()}>
+              Try again
+            </button>
           </div>
-          <div className="ui six wide column">
-            <div className="ui center aligned container">
-              <div className="ui hidden divider"></div>
+        ) : (
+          <Toast message={message} />
+        )}
+        {ready && (
+          <Board
+            guesses={state.guesses}
+            currentGuess={state.currentGuess}
+            word={state.word}
+            numLetters={state.numLetters}
+            isPlaying={isPlaying}
+          />
+        )}
+      </main>
+      <Keyboard
+        statuses={ready ? getKeyStatuses(state.guesses, state.word) : {}}
+        onKey={handleKey}
+      />
 
-              <div className="ui buttons">
-                <button
-                  className="ui positive button"
-                  onClick={handleStartNewGameClick}
-                >
-                  New game
-                </button>
-                <div className="or"></div>
-                <button
-                  className={`ui negative button + ${
-                    !isInputEnabled ? "disabled" : ""
-                  }`}
-                  onClick={handleRevealWord}
-                  disabled={!isInputEnabled}
-                >
-                  Give up
-                </button>
-              </div>
-            </div>
-            <div className="ui hidden divider"></div>
-
-            <Instructions />
-
-            <div className="ui hidden divider"></div>
-
-            <DebugMode />
-          </div>
-        </div>
-      </div>
-      <Footer />
-    </>
+      {modal === "help" && <HelpModal onClose={() => setModal(null)} />}
+      {modal === "stats" && (
+        <StatsModal
+          stats={stats}
+          defaultLength={state.numLetters || DEFAULT_NUM_LETTERS}
+          onClose={() => setModal(null)}
+        />
+      )}
+      {modal === "result" && over && (
+        <ResultModal
+          status={state.status}
+          guessCount={state.guesses.length}
+          word={state.word}
+          streak={stats.streak}
+          onPlayAgain={() => handleNewGame()}
+          onViewStats={() => setModal("stats")}
+          onClose={() => setModal(null)}
+        />
+      )}
+    </div>
   );
 };
 
