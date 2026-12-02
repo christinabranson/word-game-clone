@@ -1,32 +1,27 @@
-const readAllWordsIntoArray = (numLetters = 5) => {
-  const dictionaryFilePath = `./words/${numLetters}.json`;
+const wordListCache = {};
 
-  return fetch(dictionaryFilePath, {
-    headers: {
-      "Content-Type": "application/json",
-      Accept: "application/json",
-    },
-  })
-    .then((r) => r.json())
-    .then((json) => json.words);
+const readAllWordsIntoArray = (numLetters) => {
+  if (!wordListCache[numLetters]) {
+    const url = `${process.env.PUBLIC_URL}/words/${numLetters}.json`;
+    wordListCache[numLetters] = fetch(url, {
+      headers: { Accept: "application/json" },
+    })
+      .then((r) => r.json())
+      .then((json) => ({ list: json.words, set: new Set(json.words) }))
+      .catch((error) => {
+        delete wordListCache[numLetters];
+        throw error;
+      });
+  }
+  return wordListCache[numLetters];
 };
 
-export const getWord = async (numLetters = 5) => {
-  const randomWord = await readAllWordsIntoArray(numLetters).then(
-    (textArray) => {
-      const randomWord =
-        textArray[Math.floor(Math.random() * textArray.length)];
-      return randomWord;
-    }
-  );
-
-  return randomWord;
+export const getWord = async (numLetters) => {
+  const { list } = await readAllWordsIntoArray(numLetters);
+  return list[Math.floor(Math.random() * list.length)];
 };
 
-export const validateWord = async (wordToCheck, numLetters = 5) => {
-  const isValid = await readAllWordsIntoArray(numLetters).then((textArray) => {
-    return !!textArray.includes(wordToCheck);
-  });
-
-  return isValid;
+export const validateWord = async (wordToCheck, numLetters) => {
+  const { set } = await readAllWordsIntoArray(numLetters);
+  return set.has(wordToCheck.toLowerCase());
 };
