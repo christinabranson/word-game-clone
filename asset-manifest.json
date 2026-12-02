@@ -1,15 +1,13 @@
 {
   "files": {
-    "main.css": "/word-game-clone/static/css/main.ac221d34.css",
-    "main.js": "/word-game-clone/static/js/main.ffc7ac86.js",
-    "static/js/787.b7eb5c8c.chunk.js": "/word-game-clone/static/js/787.b7eb5c8c.chunk.js",
+    "main.css": "/word-game-clone/static/css/main.679e8eef.css",
+    "main.js": "/word-game-clone/static/js/main.cd6f5231.js",
     "index.html": "/word-game-clone/index.html",
-    "main.ac221d34.css.map": "/word-game-clone/static/css/main.ac221d34.css.map",
-    "main.ffc7ac86.js.map": "/word-game-clone/static/js/main.ffc7ac86.js.map",
-    "787.b7eb5c8c.chunk.js.map": "/word-game-clone/static/js/787.b7eb5c8c.chunk.js.map"
+    "main.679e8eef.css.map": "/word-game-clone/static/css/main.679e8eef.css.map",
+    "main.cd6f5231.js.map": "/word-game-clone/static/js/main.cd6f5231.js.map"
   },
   "entrypoints": [
-    "static/css/main.ac221d34.css",
-    "static/js/main.ffc7ac86.js"
+    "static/css/main.679e8eef.css",
+    "static/js/main.cd6f5231.js"
   ]
 }
